@@ -5,12 +5,12 @@ My notes for [CMU 11-768 AI Agents](https://www.cmu-agents.com/), taught by Grah
 ## How this repo works
 One lecture a day, starting 16 Dec 2026. Each lecture has a folder under `lectures/` with the video link and notes: summary, key ideas, a harness takeaway, papers mentioned, and self-check questions. The template is in [`notes/TEMPLATE.md`](notes/TEMPLATE.md).
 
-**Progress: 0 / 21 lectures**
+**Progress: 1 / 21 lectures**
 
 ## Lectures
 | # | Topic | Video | Notes | Status |
 |---|-------|-------|-------|--------|
-| 1 | What are agents | [YouTube](https://www.youtube.com/watch?v=UwfjzyLnvMg) | [notes](lectures/01-what-are-agents/) | ⬜ |
+| 1 | What are agents | [YouTube](https://www.youtube.com/watch?v=UwfjzyLnvMg) | [notes](lectures/01-what-are-agents/) | ✅ |
 | 2 | Tool use | [YouTube](https://www.youtube.com/watch?v=jXChFB4JSyw) | [notes](lectures/02-tool-use/) | ⬜ |
 | 3 | Long context | [YouTube](https://www.youtube.com/watch?v=AiwCCvFW1uE) | [notes](lectures/03-long-context/) | ⬜ |
 | 4 | Memory & skills | [YouTube](https://www.youtube.com/watch?v=6zigF2a-2Pw) | [notes](lectures/04-memory-skills/) | ⬜ |
