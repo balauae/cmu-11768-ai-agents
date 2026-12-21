@@ -5,7 +5,7 @@ My notes for [CMU 11-768 AI Agents](https://www.cmu-agents.com/), taught by Grah
 ## How this repo works
 One lecture a day, starting 16 Dec 2026. Each lecture has a folder under `lectures/` with the video link and notes: summary, key ideas, a harness takeaway, papers mentioned, and self-check questions. The template is in [`notes/TEMPLATE.md`](notes/TEMPLATE.md).
 
-**Progress: 5 / 21 lectures**
+**Progress: 6 / 21 lectures**
 
 ## Lectures
 | # | Topic | Video | Notes | Status |
@@ -15,7 +15,7 @@ One lecture a day, starting 16 Dec 2026. Each lecture has a folder under `lectur
 | 3 | Long context | [YouTube](https://www.youtube.com/watch?v=AiwCCvFW1uE) | [notes](lectures/03-long-context/) | ✅ |
 | 4 | Memory & skills | [YouTube](https://www.youtube.com/watch?v=6zigF2a-2Pw) | [notes](lectures/04-memory-skills/) | ✅ |
 | 5 | Planning & multi-agent coordination | [YouTube](https://www.youtube.com/watch?v=S8v-dR4s29M) | [notes](lectures/05-planning-multi-agent-coordination/) | ✅ |
-| 6 | Coding agents | [YouTube](https://www.youtube.com/watch?v=1BWeH1oOM7k) | [notes](lectures/06-coding-agents/) | ⬜ |
+| 6 | Coding agents | [YouTube](https://www.youtube.com/watch?v=1BWeH1oOM7k) | [notes](lectures/06-coding-agents/) | ✅ |
 | 7 | Computer use | [YouTube](https://www.youtube.com/watch?v=jwGluLrrqjQ) | [notes](lectures/07-computer-use/) | ⬜ |
 | 8 | SFT for agents | [YouTube](https://www.youtube.com/watch?v=O3HSU0AoILc) | [notes](lectures/08-sft-for-agents/) | ⬜ |
 | 9 | RL basics | TBD (public link not found yet) | [notes](lectures/09-rl-basics/) | ⬜ |
