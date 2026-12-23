@@ -1,21 +1,47 @@
 # Lecture 8: SFT for agents
 
 - Video: https://www.youtube.com/watch?v=O3HSU0AoILc
-- Date watched:
+- Date watched: 2026-12-23
 
 ## Summary
+Yueqi Song introduces training agents by updating model weights—contrasting it with context-window updates and external artifacts—and walks through the full supervised fine-tuning (SFT) recipe for agentic models. She places SFT as the essential "cold start" between pre-/mid-training and reinforcement learning (as seen in Kimi K3 and DeepSeek-R1), explaining how multi-turn trajectories are rendered through chat templates into single token sequences with assistant-only cross-entropy loss masking. The lecture then covers what actually drives SFT quality: filtering verifier-passing trajectories from well-matched teachers (since the top benchmark model is not always the best teacher), selecting and mixing diverse task sources, standardizing heterogeneous datasets via the Agent Data Protocol, and avoiding training-serving pitfalls like token-weight imbalance, MoE routing collapse, sequence truncation, and template drift. Finally, she explains why training loss alone cannot predict live agent performance (teacher forcing vs. compounding deployment errors) and why the best SFT checkpoint is often one tuned to set up downstream RL rather than maxing out SFT alone.
 
 ## Key ideas
--
+- **Three ways to update an agent:** Context windows are high-fidelity but noisy and costly; external artifacts (memory/skills) are human-readable and portable but require selection and maintenance; updating model weights gives fast inference and broad behavior change with zero extra prompt cost, at the price of slower, opaque, model-specific training runs.
+- **SFT is the cold start for RL, not a replacement:** SFT learns a per-token signal from fixed trajectories (great for tool-call formats and long-horizon habits, but capped by the demonstrations), whereas RL learns from sparse per-rollout rewards in live sandboxes. DeepSeek-R1-Zero showed RL straight from a base model produces messy, mixed-language outputs, so pipelines like DeepSeek-R1 and Kimi K3 use SFT first to establish a solid baseline policy before RL.
+- **Assistant-only loss masking and stop tokens:** Multi-turn trajectories (system, user, assistant, observation) are serialized via model-specific chat templates into one token sequence, and cross-entropy loss is masked to assistant tokens only—including the stop/end-of-turn token, while excluding role headers and observations (though Meta's Computational World Model explores supervising observations for execution semantics). Because "end of turn" conflates ending a message, ending a tool call, and finishing a task, templates like Kimi K3 split them into separate tokens.
+- **Reasoning vs. execution balance & token-weight traps:** Long reasoning blocks can dominate SFT loss over the short tool calls that actually determine correctness (addressed by Balanced SFT, and by Nemotron 3 Ultra masking budget-truncated cutoffs). Similarly, Microsoft MAI showed that balancing a data mixture by *sample count* hides huge *token-count* skew because STEM/coding traces are vastly longer than general helpfulness traces.
+- **Verifier-filtered distillation & subtle data pitfalls:** Most agentic SFT distills trajectories from a stronger teacher and keeps only runs that pass programmatic tests (e.g., SWE-gym). Yet even passing runs contain bad habits (edit-test loops, leftover debug prints). Simple heuristics like dropping trajectories under 5 turns helped in Open-Source Agent ablations, and teacher choice matters unexpectedly—GPT-5.3 Codex ranked #1 on benchmarks at the time but was the *worst* distillation teacher.
+- **Diversity and task-source selection beat raw upsampling:** Upsampling rollouts on the same task distribution quickly saturates or degrades performance, while adding new task distributions via synthetic augmentation keeps scaling. Task-source choice has the largest impact on downstream benchmarks (empirical sweet spot: ~4–8 sources), and Agent Data Protocol (ADP) lets labs convert heterogeneous datasets (e.g., GoBrowse accessibility trees + Mind2Web HTML) once into a shared format before rendering to any target harness—showing multi-source mixtures beat single-domain data even on that domain's own benchmark.
+- **Production SFT engineering details:** Frontier recipes pack full conversations up to 128K–512K tokens without splitting or truncating (to prevent hallucination) and keep identical problems out of the same pack (Nemotron 3 Ultra). MoE models suffer severe expert-routing imbalance during narrow agent SFT (~1,000x harder to balance than in RL in MAI). And *template drift*—even a whitespace mismatch or conditional thinking block altering an earlier prefix when a tool message is appended—can break a live tool loop.
+- **Training loss ≠ deployment accuracy:** SFT uses teacher forcing (grading one action at a time on a recorded prefix), whereas live agents face compounding distribution shift after a single off-trajectory edit. Always sanity-check by overfitting ~20 examples, then evaluate end-to-end inside a harness with clean repo-level splits—and collect trajectories across multiple harnesses so the model doesn't overfit one harness's conventions.
 
 ## Harness takeaway
 How this applies to building agent harnesses:
--
+- **Lock down template parity between training and serving:** Even minor chat-template or whitespace drift—or conditional thinking blocks that mutate earlier prefixes once tool observations arrive—breaks multi-turn tool loops. Treat the harness's exact prompt/tool serializer as a versioned contract, and prefer explicit, distinct stop signals (message end vs. tool call vs. task done) over one overloaded end-of-turn token.
+- **Design harnesses to emit clean, portable trajectories:** If you ever want your harness's logs to feed SFT, self-distillation, or a self-improving loop, store runs in a harness-agnostic intermediate schema (like Agent Data Protocol) that preserves rich observation metadata rather than coupling logs to one agent's prompt format.
+- **Filter passing runs before reusing them as exemplars or training data:** Passing a final verifier gate doesn't mean the trajectory is clean—agents still loop on failing edits or leave debug artifacts. Pair outcome verifiers with lightweight trajectory hygiene gates (turn-count bounds, loop/no-op detection, diff cleanliness) before promoting runs into few-shot skills, memory, or SFT datasets.
+- **Don't overfit models (or evals) to a single harness:** Models trained on trajectories from one harness internalize that harness's quirks and can degrade when moved to another. When benchmarking or tuning a harness (echoing the loops/graphs/gates separation between model and harness), hold the harness fixed when comparing data/models, and test across multiple harnesses before claiming general agent gains.
 
 ## Papers & links mentioned
--
+- **Course site:** https://www.cmu-agents.com/
+- **SWE-gym** — Software engineering trajectory environment and verifier-filtered SFT distillation from GPT-4o and Claude (scaling and saturation studies)
+- **Kimi K3 (technical report)** — Post-training pipeline (SFT cold start → RL domain experts → on-policy distillation) and separated stop tokens for message/tool/task end
+- **DeepSeek-R1-Zero & DeepSeek-R1** — Demonstrated that pure RL from a base model produces messy/mixed-language outputs, motivating a small curated SFT cold start
+- **Computational World Model (Meta)** — Mentioned in Q&A for training on tool-call observations (code execution results) to learn execution semantics
+- **LLaMA-Factory** — Open-source SFT framework highlighted for agentic masking controls (prompt/history masking, sequence cutoff)
+- **Nemotron 3 Ultra (NVIDIA)** — Budget-truncated reasoning masking, 294K packed sequences without conversation splitting/truncation, and open post-training checkpoints/data/recipe
+- **Balanced SFT** — Rebalancing long reasoning traces against short tool-call/execution tokens in multi-turn agent SFT
+- **Microsoft MAI (MAI thinking model)** — Sample-weight vs. token-weight skew across capabilities, self-distillation (128K packed sequences), and MoE expert-routing imbalance during SFT
+- **Open-Source Agent / Open SWE Agent** — Ablations on turn-count filtering (<5 turns dropped), teacher-model selection (GPT-5.3 Codex as worst teacher despite top benchmark rank), and task-source selection (SWE-smith, SWE-bench Verified, Terminal-Bench; ~4–8 sources)
+- **Agent Data Protocol (Yueqi Song & Graham Neubig)** — Standardized intermediate format for heterogeneous agent SFT datasets (e.g., GoBrowse, Mind2Web → OpenHands) and multi-source diversity experiments
+- **K2 Horizon** — Open model with 512K-token 3-phase SFT, recurrent post-training rounds, and fully public training artifacts (stage table, data, W&B loss curves, intermediate checkpoints)
 
 ## Self-check questions
-1.
+1. Why do frontier post-training pipelines (like DeepSeek-R1 and Kimi K3) still use SFT as a cold start before RL instead of running RL directly from a base model—and why shouldn't you always pick the highest-scoring SFT checkpoint to start RL?
+2. How does assistant-only loss masking work in multi-turn agent SFT, why must the stop/end-of-turn token stay inside the mask, and what is the trade-off of supervising observations (as in Meta's Computational World Model)?
+3. Why can balancing an SFT dataset mixture by number of trajectories still produce a heavily skewed training run, and how do long reasoning blocks compound this issue?
+4. Why might the #1 model on an agent benchmark (like GPT-5.3 Codex in the Open-Source Agent study) be a poor distillation teacher—and why does upsampling rollouts on the same task set saturate faster than adding new task distributions?
+5. Why is low SFT training loss not a reliable proxy for live agent performance, and what is "template drift" inside a multi-turn tool loop?
 
 ## My notes
