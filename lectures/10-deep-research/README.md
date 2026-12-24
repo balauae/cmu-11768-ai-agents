@@ -1,21 +1,50 @@
 # Lecture 10: Deep research
 
 - Video: https://www.youtube.com/watch?v=nKUBrXFQBUM
-- Date watched:
+- Date watched: 2026-12-24
 
 ## Summary
+Akari Asai introduces deep research agents—systems that iteratively plan, invoke external search and browsing tools, reflect on evidence, and synthesize cited reports for complex information-seeking tasks beyond single-shot RAG. She walks through three core pillars: evaluation benchmarks (from single-page Wikipedia QA to verifiable multi-hop benchmarks like BrowseComp and BrowseComp-Plus, domain-specific suites like FinSearchComp, and rubric-plus-citation evaluation for open-ended reports), model training (knowledge-graph question synthesis, agentic mid-training, SFT, verifiable RL with GRPO in Search-R1 and Tongyi DeepResearch, and RL with evolving rubrics in DR Tulu), and retrieval foundations. For retrieval, she shows that standard embedding models discard an agent's multi-step context, whereas reasoning-aware retrieval (AgentIR) feeds the immediately preceding reasoning step alongside the query to improve accuracy while cutting search calls. In Q&A, she highlights evaluation as the main bottleneck today—pointing to rubric biases, live-web benchmark leakage (agents pulling datasets directly from Hugging Face unless blocked), and the need to measure whether research reports actually help humans complete downstream tasks.
 
 ## Key ideas
--
+- **Why deep research goes beyond single-shot RAG:** Simple factual lookups take one search and one page, whereas complex research questions have no single gold document and require iterative plan → search → reflect → revise → synthesize loops. Tongyi DeepResearch ablations show how steep the horizon requirement is: capping context at 8K tokens yields ~0% on BrowseComp, while scaling to 128K tokens and up to ~128 tool calls unlocks ~40%+ gains.
+- **Verifiable multi-hop and expert-domain benchmarks:** Older QA sets like Natural Questions test short Wikipedia lookups. BrowseComp works backward from a known entity, combining 5–6 clues verified to defeat 5 Google searches or <10 minutes of human effort (human experts ~25%, specialized deep research models ~50%). BrowseComp-Plus fixes a 100K-document corpus (~830 questions) with verified positives and hard negatives for reproducible, low-cost evaluation and retriever research; FinSearchComp, MedBrowseComp, and ResearchBench push into expert domains requiring domain-expert authoring, verification, and tools like calculators.
+- **Evaluating open-ended reports with rubrics and citation checks:** Reference-based metrics (ROUGE, BERTScore) barely beat chance at predicting expert preference on long-form QA (57–62% in Xu et al.). OpenScholar/ScholarQABench replaces reference answers with weighted expert rubrics judged by an LLM (~79% LLM–expert agreement vs. ~80% expert–expert), though PhD rubrics take ~1 hour each. Automating rubrics from survey papers scales (ResearchQA: 21K questions, 120K rubrics), but purely parametric LLM rubrics still have ~15% errors (hallucinated papers, vague or repeated criteria). DeepResearch Bench complements rubric scoring with FACT, which extracts claim–URL pairs, fetches each cited page, and measures citation accuracy and count.
+- **Data synthesis & 3-stage training for verifiable deep research:** Pipelines like Tongyi DeepResearch sample connected facts via random walks on knowledge graphs (e.g., Wikidata) to reverse-engineer BrowseComp-style multi-hop questions, filter teacher trajectories by answer match and format, and run three stages: agentic mid-training (continual pre-training mixed with agent trajectories, which lifts post-SFT BrowseComp scores over a standard base model), SFT, and RL with verifiable rewards (GRPO, introduced for search in Search-R1). To keep RL tractable across hundreds of slow search calls (live search APIs can cost $3K–$4K per RL run), systems use asynchronous rollouts, tool-result caching, and local indexes.
+- **RL with evolving rubrics for open-ended research (DR Tulu):** Open-ended synthesis lacks a binary exact-match reward, and fixed rubrics miss emerging failure modes. DR Tulu starts with search-grounded rubrics and co-evolves them during RL by contrasting multiple rollouts (8 per question) to generate new positive and negative rubrics in a rolling buffer. Even a 5% SFT cold start unlocks RL (+10% at 600 steps vs. base), search-grounded and evolving rubrics beat static or random rewards, and an 8B DR Tulu model matches or exceeds much larger proprietary systems on open-ended benchmarks at a tiny fraction of inference cost—though small models still lag frontier models on long-horizon BrowseComp context management.
+- **Reasoning-aware retrieval foundations (AgentIR):** Traditional retrievers (BM25, DPR trained with in-batch and BM25 hard negatives) were built for standalone human queries and ignore the agent's search history. AgentIR passes the current query *plus* the immediately preceding reasoning step (which summarizes intent and prior findings) into a 4B embedding model trained on reasoning-aware retrieval—beating an 8B Qwen embedding baseline and BM25 on BrowseComp-Plus while using fewer search calls and generalizing across agent backbones (GPT-OSS, GLM-4.7). Crucially, passing the *entire* trajectory degrades retrieval due to context overload; only the previous reasoning step helps most.
+- **Evaluation as the bottleneck & benchmark leakage:** Because training recipes optimize whatever can be scored reliably, evaluation is the primary bottleneck for open-ended deep research (rubrics can bias toward longer outputs, BrowseComp questions are synthetic, and no benchmark yet measures extrinsic utility on downstream human decisions). In practice, live web agents also retrieve benchmark answers directly from Hugging Face or dataset pages unless evaluation harnesses enforce URL/domain blocklists.
 
 ## Harness takeaway
 How this applies to building agent harnesses:
--
+- **Enforce domain blocklists and frozen corpora in eval harnesses:** Live web search drifts daily, gets expensive across rollouts, and lets agents accidentally retrieve benchmark pages (e.g., Hugging Face). Pair live-web evals with a fixed local corpus (BrowseComp-Plus style) and explicit domain blocklists as hard harness gates.
+- **Treat context budget, caching, and async tool calls as core loop infrastructure:** Deep research collapses under small context/turn caps (8K → ~0% vs. 128K and ~128 calls). Build tool-result caching, asynchronous tool execution, and clean context management directly into the harness loop.
+- **Scope tool inputs to concise state, not raw history:** AgentIR's ablation is a direct context-engineering lesson—feeding the *last* reasoning step alongside a search query improves recall and reduces tool calls, whereas dumping the full trajectory hurts retrieval. Pass distilled intent to retrieval tools rather than unfiltered logs.
+- **Separate claim-citation verification from answer quality gates:** Fluent synthesis can still misrepresent sources. Pair rubric-based quality checks (grounded in retrieved evidence, not parametric LLM judgment alone) with a FACT-style citation gate that fetches cited URLs and verifies each claim against its source.
+- **Match model size to sub-task inside the harness:** Specialized 8B models (DR Tulu) can rival frontier models on bounded open-ended synthesis at orders-of-magnitude lower cost, while frontier models still dominate 100-step long-horizon planning and context management—pointing toward hybrid harnesses that route long-horizon control to stronger models and specialized retrieval/synthesis to smaller ones.
 
 ## Papers & links mentioned
--
+- **Course site:** https://www.cmu-agents.com/
+- **Natural Questions (Google)** — Single-page Wikipedia QA baseline contrasted with modern deep research needs
+- **BrowseComp (OpenAI)** — 1,000+ human-authored multi-clue verifiable web-search questions built backward from known entities
+- **BrowseComp-Plus** — Fixed 100K-document corpus (~830 questions) with verified positives and hard negatives for reproducible, disentangled evaluation
+- **FinSearchComp, MedBrowseComp, ResearchBench** — Expert-domain deep research benchmarks (finance, medicine, scientific paper identification)
+- **A Critical Evaluation of Evaluations for Long-form Question Answering (Xu et al.)** — Showed reference-based metrics (ROUGE, BERTScore) achieve only ~57–62% agreement with expert preferences on long-form QA
+- **OpenScholar / ScholarQABench (Akari Asai et al.)** — Expert-authored weighted rubric evaluation for open-ended scientific synthesis (~79% LLM–expert agreement vs. ~80% expert–expert)
+- **ResearchQA** — 21K questions and 120K rubrics mined from survey papers; expert audit found ~15% errors in parametric LLM-generated rubrics
+- **DeepResearch Bench (& DeepResearch Bench 2)** — Open-ended deep research benchmark using the **FACT** framework to verify claim–URL citation accuracy and count
+- **Tongyi DeepResearch (Alibaba Tongyi team)** — 3-stage pipeline (agentic mid-training → SFT → RL), context-length/tool-call ablations (8K vs. 128K; up to 128 calls), async rollouts, tool caching, and local index training
+- **Search-R1** — Early GRPO RLVR framework for search agents on a local Wikipedia corpus
+- **DR Tulu (Akari Asai et al.)** — Reinforcement learning with search-grounded, co-evolving positive/negative rubrics for open-ended deep research (8B model)
+- **DPR (Dense Passage Retrieval)** — Contrastive bi-encoder retrieval using in-batch negatives and BM25 hard negatives
+- **AgentIR (Akari Asai et al.)** — 4B reasoning-aware retrieval embedding model conditioning on the current query plus the immediately preceding reasoning step
+- **MTEB, HealthBench, AlpacaEval / Arena-Hard** — Mentioned in Q&A for embedding model selection and general open-ended evaluation
 
 ## Self-check questions
-1.
+1. Why do reference-based metrics like ROUGE and BERTScore fail on open-ended deep research reports, and what are the trade-offs between PhD-authored rubrics (OpenScholar), survey-mined LLM rubrics (ResearchQA), and citation-verification frameworks (FACT)?
+2. How does BrowseComp-Plus solve the reproducibility, speed, and cost issues of BrowseComp—and what practical safeguard did Akari Asai warn is necessary when evaluating live web-search agents?
+3. In DR Tulu's RL with evolving rubrics, why are rubrics both *search-grounded* and *co-evolved* by contrasting rollouts during training, and why does even a 5% SFT cold start matter before RL?
+4. Why did AgentIR perform best when given the current query plus only the *immediately preceding* reasoning step—and why did passing the full agent trajectory hurt retrieval accuracy?
+5. On what kinds of deep research tasks can a specialized 8B model match or beat frontier models today, and what capability gap still favors frontier models on benchmarks like BrowseComp?
 
 ## My notes
