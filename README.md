@@ -5,7 +5,7 @@ My notes for [CMU 11-768 AI Agents](https://www.cmu-agents.com/), taught by Grah
 ## How this repo works
 One lecture a day, starting 16 Dec 2026. Each lecture has a folder under `lectures/` with the video link and notes: summary, key ideas, a harness takeaway, papers mentioned, and self-check questions. The template is in [`notes/TEMPLATE.md`](notes/TEMPLATE.md).
 
-**Progress: 13 / 21 lectures**
+**Progress: 14 / 21 lectures**
 
 ## Lectures
 | # | Topic | Video | Notes | Status |
@@ -24,7 +24,7 @@ One lecture a day, starting 16 Dec 2026. Each lecture has a folder under `lectur
 | 12 | RL systems | [YouTube](https://www.youtube.com/watch?v=dwR6NP9nI-8) | [notes](lectures/12-rl-systems/) | ✅ |
 | 13 | Agentic safety | [YouTube](https://www.youtube.com/watch?v=Mbonnq-PUGM) | [notes](lectures/13-agentic-safety/) | ✅ |
 | 14 | Lessons from OpenHands | [YouTube](https://www.youtube.com/watch?v=VAzZkT68h2Q) | [notes](lectures/14-lessons-from-openhands/) | ✅ |
-| 15 | Orchestration & monitoring | [YouTube](https://www.youtube.com/watch?v=qX8_ct9cqC0) | [notes](lectures/15-orchestration-monitoring/) | ⬜ |
+| 15 | Orchestration & monitoring | [YouTube](https://www.youtube.com/watch?v=qX8_ct9cqC0) | [notes](lectures/15-orchestration-monitoring/) | ✅ |
 | 16 | CMU-internal lecture | no public video | n/a | n/a |
 | 17 | Agents for human work | [YouTube](https://www.youtube.com/watch?v=rhj9AdsWDYM) | [notes](lectures/17-agents-for-human-work/) | ⬜ |
 | 18 | Multi-agent interaction | [YouTube](https://www.youtube.com/watch?v=t3zeTlQBt3Y) | [notes](lectures/18-multi-agent-interaction/) | ⬜ |
