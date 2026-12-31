@@ -5,7 +5,7 @@ My notes for [CMU 11-768 AI Agents](https://www.cmu-agents.com/), taught by Grah
 ## How this repo works
 One lecture a day, starting 16 Dec 2026. Each lecture has a folder under `lectures/` with the video link and notes: summary, key ideas, a harness takeaway, papers mentioned, and self-check questions. The template is in [`notes/TEMPLATE.md`](notes/TEMPLATE.md).
 
-**Progress: 15 / 21 lectures**
+**Progress: 16 / 21 lectures**
 
 ## Lectures
 | # | Topic | Video | Notes | Status |
@@ -27,7 +27,7 @@ One lecture a day, starting 16 Dec 2026. Each lecture has a folder under `lectur
 | 15 | Orchestration & monitoring | [YouTube](https://www.youtube.com/watch?v=qX8_ct9cqC0) | [notes](lectures/15-orchestration-monitoring/) | ✅ |
 | 16 | CMU-internal lecture | no public video | n/a | n/a |
 | 17 | Agents for human work | [YouTube](https://www.youtube.com/watch?v=rhj9AdsWDYM) | [notes](lectures/17-agents-for-human-work/) | ✅ |
-| 18 | Multi-agent interaction | [YouTube](https://www.youtube.com/watch?v=t3zeTlQBt3Y) | [notes](lectures/18-multi-agent-interaction/) | ⬜ |
+| 18 | Multi-agent interaction | [YouTube](https://www.youtube.com/watch?v=t3zeTlQBt3Y) | [notes](lectures/18-multi-agent-interaction/) | ✅ |
 | 19 | Human-AI collaboration | [YouTube](https://www.youtube.com/watch?v=BpIVqnbSwuM) | [notes](lectures/19-human-ai-collaboration/) | ⬜ |
 | 20 | Reranking & critic models | [YouTube](https://www.youtube.com/watch?v=0ju3yJP47JM) | [notes](lectures/20-reranking-critic-models/) | ⬜ |
 | 21 | Search & planning | [YouTube](https://www.youtube.com/watch?v=ynZna2zE-Dk) | [notes](lectures/21-search-planning/) | ⬜ |
